@@ -1,0 +1,76 @@
+/* =========================================================
+   Tech Stack Marquee (.su-magic-marquee)
+   ========================================================= */
+#sponsors .su-magic-marquee {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  width: 100%;
+  max-width: 100%;
+  contain: layout style;
+  user-select: none;
+  mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%);
+}
+@media (min-width: 640px) {
+  #sponsors .su-magic-marquee {
+    mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+  }
+}
+#sponsors .su-magic-track {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: clamp(2rem, 5vw, 5.5rem);
+  padding-right: clamp(2rem, 5vw, 5.5rem);
+  animation: su-marquee-left 28s linear infinite;
+  will-change: transform;
+}
+#sponsors .su-magic-marquee--reverse .su-magic-track {
+  animation: su-marquee-right 30s linear infinite;
+}
+#sponsors .su-magic-marquee:hover .su-magic-track,
+#sponsors.is-offscreen .su-magic-track {
+  animation-play-state: paused;
+}
+#sponsors .su-tech-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+  opacity: 0.92;
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+@media (hover: hover) {
+  #sponsors .su-tech-item:hover {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+@keyframes su-marquee-left {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-100%, 0, 0); }
+}
+@keyframes su-marquee-right {
+  0% { transform: translate3d(-100%, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #sponsors .su-magic-marquee {
+    flex-wrap: wrap;
+    justify-content: center;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+  #sponsors .su-magic-track[aria-hidden="true"] {
+    display: none;
+  }
+  #sponsors .su-magic-track {
+    animation: none !important;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.25rem 1.75rem;
+    padding-right: 0;
+  }
+}

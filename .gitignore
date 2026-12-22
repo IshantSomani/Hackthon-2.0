@@ -1,0 +1,39 @@
+# Passwords and keys: only the empty example is shared
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Teams' uploaded files and exported or backed-up data
+uploads/
+backend/uploads/
+backend/storage/
+*.sql
+*.sql.gz
+!database/hackathon.sql
+*.csv
+*.zip
+*.bak
+*.log
+
+# AI tools and their skills
+.claude/
+.agents/
+skills/
+skills-lock.json
+graphify-out/
+CLAUDE.local.md
+
+# Build tools
+node_modules/
+
+# Computer and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

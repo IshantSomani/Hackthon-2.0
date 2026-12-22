@@ -1,0 +1,399 @@
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('../fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('../fonts/plus-jakarta-sans-latin-ext.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* Arial scaled to the same width, so text does not reflow when the web font arrives. */
+@font-face {
+  font-family: 'Jakarta Fallback';
+  src: local('Arial');
+  size-adjust: 104%;
+}
+
+:root {
+  --navy: #0E1A33;
+  --navy-900: #091224;
+  --green: #219638;
+  --lime: #63B834;
+  --emerald: #1B8E36;
+  --sky: #4A90E2;
+  --white: #FFFFFF;
+  --ice: #F3F7FC;
+  --ink: #0E1A33;
+  --muted: #5B6B8C;
+  --grad: linear-gradient(135deg, #63B834 0%, #1B8E36 100%);
+  --border: 1px solid rgba(74, 144, 226, 0.3);
+  --radius: 8px;
+  --font-sans: 'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif;
+  --font-inter: 'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif;
+  --font-serif: 'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif;
+  --font-mono: 'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif;
+  --font-pixel: 'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: #94A3B8 #F8FAFC;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F8FAFC;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+  border: 2px solid #F8FAFC;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #0B5EB8;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background: var(--white);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-serif-italic {
+  font-family: var(--font-serif);
+  font-style: italic;
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+.font-pixel {
+  font-family: var(--font-pixel);
+}
+
+.container-main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+/* Fluid from 360px (44px) to 1280px (96px). */
+.section-pad {
+  padding-block: clamp(2.75rem, 1.478rem + 5.652vw, 6rem);
+}
+
+@media (width >= 40em) {
+  .container-main { padding-inline: 24px; }
+}
+
+html { scroll-padding-top: 88px; }
+#main-content, footer { overflow-wrap: anywhere; }
+#main-content:focus { outline: none; }
+/* :where keeps this overridable, so min-w-[44px] on small targets still works. */
+:where(#main-content :is(.grid, .flex) > *) { min-width: 0; }
+#main-content :is(input, select, textarea) { max-width: 100%; }
+@media (max-width: 639px) {
+  #main-content :is(input, select, textarea):not([type=checkbox],[type=radio]) {
+    font-size: 16px;
+  }
+}
+
+/* Mobile menu */
+html:has(#mobile-menu[open]) { overflow: hidden; }
+#mobile-menu {
+  padding: 0;
+  overscroll-behavior: contain;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: -4px 0 16px rgba(15, 23, 42, 0.08);
+  transform: translateX(100%);
+  opacity: 0;
+  transition:
+    transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.22s ease,
+    display 0.28s allow-discrete,
+    overlay 0.28s allow-discrete;
+}
+#mobile-menu[open] {
+  transform: translateX(0);
+  opacity: 1;
+}
+@starting-style {
+  #mobile-menu[open] {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+#mobile-menu::backdrop {
+  background: rgba(14, 26, 51, 0.5);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  transition:
+    opacity 0.22s ease,
+    display 0.28s allow-discrete,
+    overlay 0.28s allow-discrete;
+}
+#mobile-menu[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  #mobile-menu[open]::backdrop {
+    opacity: 0;
+  }
+}
+#mobile-menu [aria-current] {
+  font-weight: 700;
+  color: #0b5eb8;
+  background: #eff6ff;
+}
+@media (prefers-reduced-motion: reduce) {
+  #mobile-menu,
+  #mobile-menu::backdrop {
+    transition: none;
+  }
+}
+
+.eyebrow {
+  font: 500 12px/1.2 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+
+.h2 {
+  font-weight: 800;
+  font-size: clamp(1.75rem, 1.4565rem + 1.3043vw, 2.5rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--navy);
+  text-wrap: balance;
+}
+
+.band-ice {
+  background: var(--ice);
+}
+
+.band-navy {
+  background: var(--navy);
+  color: var(--white);
+}
+
+.band-navy-900 {
+  background: var(--navy-900);
+  color: var(--white);
+}
+
+.text-grad {
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.bg-grad {
+  background: var(--grad);
+}
+
+.hero-dot-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 22px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: var(--grad);
+  color: var(--white);
+}
+@media (hover: hover) {
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(27, 142, 54, 0.35);
+  }
+}
+
+.btn-ghost {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: var(--white);
+  background: transparent;
+}
+@media (hover: hover) {
+  .btn-ghost:hover {
+    border-color: var(--sky);
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+
+.btn-ghost-dark {
+  border: var(--border);
+  color: var(--navy);
+  background: var(--white);
+}
+@media (hover: hover) {
+  .btn-ghost-dark:hover {
+    border-color: var(--sky);
+    transform: translateY(-1px);
+  }
+}
+
+.card {
+  background: var(--white);
+  border: var(--border);
+  border-radius: var(--radius);
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+@media (hover: hover) {
+  .card-hover:hover {
+    transform: translateY(-4px);
+    border-color: var(--sky);
+    box-shadow: 0 10px 28px rgba(31, 54, 102, 0.07);
+  }
+}
+
+.card-top {
+  position: relative;
+  overflow: hidden;
+}
+.card-top::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--grad);
+}
+
+.sponsor-logo {
+  filter: grayscale(100%);
+  opacity: 0.72;
+  transition: filter 0.25s ease, opacity 0.25s ease;
+}
+@media (hover: hover) {
+  .sponsor-logo:hover {
+    filter: grayscale(0%);
+    opacity: 1;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--sky);
+  outline-offset: 3px;
+}
+
+/* Not #schedule: containment would pin its fixed details sheet to the section instead of the screen. */
+main > section:not(#top, #schedule) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
+}
+
+[x-cloak] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Every link and button answers a press at once. */
+a, button, summary, label { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+:is(a, button)[class*="rounded-xl"]:active { opacity: 0.85; }
+button:disabled { cursor: not-allowed; }
+
+/* Reveal on scroll: main.js adds these only to content below the fold, so nothing is hidden without it. */
+.will-reveal {
+  opacity: 0;
+  transform: translateY(20px);
+}
+.is-revealed {
+  /* !important: cards carry their own transition utilities. */
+  transition: opacity 0.55s cubic-bezier(0.2, 0, 0, 1) var(--reveal-delay, 0ms), transform 0.55s cubic-bezier(0.2, 0, 0, 1) var(--reveal-delay, 0ms) !important;
+}
+
+/* A row that scrolls sideways on phones and shows part of the next item as the cue. */
+.snap-row {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 16px;
+  margin-inline: -16px;
+  padding-inline: 16px;
+  padding-block-end: 4px;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.snap-row::-webkit-scrollbar { display: none; }
+.snap-row > * {
+  flex: 0 0 min(78%, 300px);
+  scroll-snap-align: start;
+}
+.snap-row--pills { gap: 0.5rem; scroll-snap-type: none; }
+.snap-row--pills > * { flex: 0 0 auto; }
+
+/* FAQ */
+.faq summary::-webkit-details-marker { display: none; }
+@supports (interpolate-size: allow-keywords) {
+  .faq { interpolate-size: allow-keywords; }
+  .faq::details-content {
+    height: 0;
+    overflow: clip;
+    transition: height 0.24s cubic-bezier(0.2, 0, 0, 1), content-visibility 0.24s allow-discrete;
+  }
+  .faq[open]::details-content { height: auto; }
+}
+
+/* Typography details. :where() has no weight, so any utility class wins. */
+body { font-kerning: normal; font-synthesis: none; }
+:where(h1, h2, h3, h4, legend) { text-wrap: balance; }
+:where(p, li, dd, figcaption) { text-wrap: pretty; }
+:where(table, time, output) { font-variant-numeric: tabular-nums; }
+:where(code, pre) { font-variant-ligatures: none; }
+:where(sup, sub) { line-height: 0; }
+:where(a) { text-underline-offset: 0.2em; text-decoration-thickness: max(1px, 0.06em); }
+
+/* The opening quote hangs outside the text edge, so the words line up with the line below. */
+:where(blockquote) { hanging-punctuation: first; }
+@supports not (hanging-punctuation: first) {
+  :where(blockquote) { text-indent: var(--quote-hang, -0.56em); }
+}
+
+/* Dark enough to read, lighter than typed text */
+body input::placeholder { color: #64748b; text-overflow: ellipsis; }

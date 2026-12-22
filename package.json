@@ -1,0 +1,15 @@
+{
+  "name": "sangam-hackathon-site",
+  "private": true,
+  "description": "Build tools only. The site itself runs on plain PHP and does not need Node on the server.",
+  "scripts": {
+    "build": "npm run build:css && npm run build:images",
+    "build:css": "tailwindcss -c build/tailwind.config.js -i build/tailwind.css -o assets/css/tailwind.css --minify",
+    "watch:css": "tailwindcss -c build/tailwind.config.js -i build/tailwind.css -o assets/css/tailwind.css --watch",
+    "build:images": "node build/images.mjs"
+  },
+  "devDependencies": {
+    "sharp": "^0.34.0",
+    "tailwindcss": "3.4.17"
+  }
+}

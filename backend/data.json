@@ -1,0 +1,73 @@
+{
+  "rules": [
+    {
+      "num": "01",
+      "title": "Team Size & Eligibility",
+      "desc": "Each team needs 4–5 enrolled college students, including the team leader. Cross-college and interdisciplinary teams are welcome."
+    },
+    {
+      "num": "02",
+      "title": "Build Fresh During the 36 hours",
+      "desc": "Write your code, models, and designs during the 36 hours of the hackathon. Open-source libraries and public APIs are allowed."
+    },
+    {
+      "num": "03",
+      "title": "On-Campus Presence Required",
+      "desc": "SU_Hackathon 2.0 is an offline, on-campus event at Sangam University, Bhilwara. At least two team members must stay at the venue throughout."
+    },
+    {
+      "num": "04",
+      "title": "Original Work & Plagiarism",
+      "desc": "Submitting pre-built projects or plagiarized repositories will result in immediate disqualification. Teams retain 100% ownership of their IP."
+    },
+    {
+      "num": "05",
+      "title": "Code Freeze & Submission",
+      "desc": "Hard stop on commits at 12:00 PM on Day 2. Teams must submit their GitHub repository, demo video, and solution document before the deadline."
+    },
+    {
+      "num": "06",
+      "title": "Code of Conduct & Jury Decision",
+      "desc": "Respect mentors, volunteers, and fellow participants. The jury panel's scoring and winner selections are final."
+    }
+  ],
+  "faqs": [
+    {
+      "q": "Who can participate in SU_Hackathon 2.0?",
+      "a": "Any undergraduate or postgraduate student enrolled in a recognized college or university across India. Cross-college and interdisciplinary teams are welcome."
+    },
+    {
+      "q": "What is the required team size?",
+      "a": "Each team must have 4–5 members, including the team leader. Registration automatically lists the leader as Member 1. Each member needs a different mobile number and can join only one team."
+    },
+    {
+      "q": "How does the registration fee work?",
+      "a": "The initial registration fee is ₹500 per team (non-refundable) to lock your application. Only confirmed teams pay the remaining ₹1,500 balance toward the ₹2,000 total team fee."
+    },
+    {
+      "q": "Is SU_Hackathon 2.0 online or on campus?",
+      "a": "It is an offline, on-campus event held on Feb 20–21, 2027 at Sangam University, Bhilwara, Rajasthan."
+    },
+    {
+      "q": "Are food and campus accommodation included?",
+      "a": "Yes. Shortlisted participants get meals, midnight snacks, and campus hostel rooms for the duration of the event."
+    },
+    {
+      "q": "What should our team bring to the venue?",
+      "a": "Bring laptops, chargers, extension cords, valid college ID cards, and a government photo ID. Hardware teams should carry their own microcontrollers, sensors, and components."
+    },
+    {
+      "q": "Can we build our project before the event starts?",
+      "a": "No. All code, models, and UI work must be built during the 36 hours of the hackathon. Open-source libraries, frameworks, and public APIs are allowed."
+    },
+    {
+      "q": "Who owns the intellectual property (IP) we build?",
+      "a": "Your team retains 100% ownership of the code, hardware, and intellectual property you create at SU_Hackathon 2.0."
+    },
+    {
+      "q": "Do all participants receive certificates and mentorship?",
+      "a": "Yes. Every checked-in team that submits a working prototype before code freeze gets participation certificates and mentor feedback during the event."
+    }
+  ]
+}
+

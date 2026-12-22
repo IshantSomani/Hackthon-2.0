@@ -1,0 +1,145 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Sangam University//Sangam Hackathon 2.0//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Sangam Hackathon 2.0
+X-WR-TIMEZONE:Asia/Kolkata
+BEGIN:VEVENT
+UID:sangam-hack-2027-0@sangamuniversity.ac.in
+DTSTART:20270220T090000
+DTEND:20270220T100000
+SUMMARY:Check-in & Kits
+LOCATION:Main Gate Lobby, Sangam University, Bhilwara
+DESCRIPTION:Collect ID badges, swag kits and Wi-Fi credentials.
+END:VEVENT
+BEGIN:VEVENT
+UID:sangam-hack-2027-1@sangamuniversity.ac.in
+DTSTART:20270220T100000
+DTEND:20270220T120000
+SUMMARY:Inauguration & Problem Statements
+LOCATION:Main Auditorium, Sangam University, Bhilwara
+DESCRIPTION:Opening keynote and reveal of all track problem statements.
+END:VEVENT
+BEGIN:VEVENT
+UID:sangam-hack-2027-2@sangamuniversity.ac.in
+DTSTART:20270220T120000
+DTEND:20270220T130000
+SUMMARY:Hacking Begins
+LOCATION:Innovation Labs, Sangam University, Bhilwara
+DESCRIPTION:The 24-hour build window starts now.
+END:VEVENT
+BEGIN:VEVENT
+UID:sangam-hack-2027-3@sangamuniversity.ac.in
+DTSTART:20270220T130000
+DTEND:20270220T140000
+SUMMARY:Lunch
+LOCATION:Food Court, Sangam University, Bhilwara
+DESCRIPTION:Lunch for all registered teams.
+END:VEVENT
+BEGIN:VEVENT
+UID:sangam-hack-2027-4@sangamuniversity.ac.in
+DTSTART:20270220T140000
+DTEND:20270220T150000
+SUMMARY:Build Sprint
+LOCATION:Innovation Labs, Sangam University, Bhilwara
+DESCRIPTION:Heads-down build time.
+END:VEVENT
+BEGIN:VEVENT
+UID:sangam-hack-2027-5@sangamuniversity.ac.in
+DTSTART:20270220T150000
+DTEND:20270220T170000
+SUMMARY:Mentor Round 1
+LOCATION:Labs A and B, Sangam University, Bhilwara
+DESCRIPTION:Validate your idea with industry mentors.
+END:VEVENT
+BEGIN:VEVENT
+UID:sangam-hack-2027-6@sangamuniversity.ac.in
+DTSTART:20270220T170000
+DTEND:20270220T200000
+SUMMARY:Build Sprint
+LOCATION:Innovation Labs, Sangam University, Bhilwara
+DESCRIPTION:Continuous build window.
+END:VEVENT
+BEGIN:VEVENT
+UID:sangam-hack-2027-7@sangamuniversity.ac.in
+DTSTART:20270220T200000
+DTEND:20270220T210000
+SUMMARY:Dinner
+LOCATION:Food Court, Sangam University, Bhilwara
+DESCRIPTION:Dinner and a short energy break.
+END:VEVENT
+BEGIN:VEVENT
+UID:sangam-hack-2027-8@sangamuniversity.ac.in
+DTSTART:20270220T210000
+DTEND:20270220T220000
+SUMMARY:Night Build
+LOCATION:Innovation Labs, Sangam University, Bhilwara
+DESCRIPTION:Labs stay open overnight.
+END:VEVENT
+BEGIN:VEVENT
+UID:sangam-hack-2027-9@sangamuniversity.ac.in
+DTSTART:20270221T080000
+DTEND:20270221T090000
+SUMMARY:Morning Build
+LOCATION:Innovation Labs, Sangam University, Bhilwara
+DESCRIPTION:Continue building.
+END:VEVENT
+BEGIN:VEVENT
+UID:sangam-hack-2027-10@sangamuniversity.ac.in
+DTSTART:20270221T090000
+DTEND:20270221T100000
+SUMMARY:Breakfast
+LOCATION:Food Court, Sangam University, Bhilwara
+DESCRIPTION:Breakfast for all teams.
+END:VEVENT
+BEGIN:VEVENT
+UID:sangam-hack-2027-11@sangamuniversity.ac.in
+DTSTART:20270221T100000
+DTEND:20270221T110000
+SUMMARY:Mentor Round 2
+LOCATION:Labs A and B, Sangam University, Bhilwara
+DESCRIPTION:Technical review and pitch feedback.
+END:VEVENT
+BEGIN:VEVENT
+UID:sangam-hack-2027-12@sangamuniversity.ac.in
+DTSTART:20270221T110000
+DTEND:20270221T120000
+SUMMARY:Final Build & Code Freeze
+LOCATION:Innovation Labs, Sangam University, Bhilwara
+DESCRIPTION:Submit repo, demo video and deck by 12:00.
+END:VEVENT
+BEGIN:VEVENT
+UID:sangam-hack-2027-13@sangamuniversity.ac.in
+DTSTART:20270221T120000
+DTEND:20270221T130000
+SUMMARY:Lunch
+LOCATION:Food Court, Sangam University, Bhilwara
+DESCRIPTION:Lunch for all teams.
+END:VEVENT
+BEGIN:VEVENT
+UID:sangam-hack-2027-14@sangamuniversity.ac.in
+DTSTART:20270221T130000
+DTEND:20270221T150000
+SUMMARY:Judging Round
+LOCATION:Lab Booths, Sangam University, Bhilwara
+DESCRIPTION:Jury visits each team for a live demo.
+END:VEVENT
+BEGIN:VEVENT
+UID:sangam-hack-2027-15@sangamuniversity.ac.in
+DTSTART:20270221T150000
+DTEND:20270221T163000
+SUMMARY:Finalist Pitches
+LOCATION:Main Auditorium, Sangam University, Bhilwara
+DESCRIPTION:Top teams pitch on stage to the jury.
+END:VEVENT
+BEGIN:VEVENT
+UID:sangam-hack-2027-16@sangamuniversity.ac.in
+DTSTART:20270221T163000
+DTEND:20270221T173000
+SUMMARY:Valedictory & Prizes
+LOCATION:Main Auditorium, Sangam University, Bhilwara
+DESCRIPTION:Winners, certificates and prizes.
+END:VEVENT
+END:VCALENDAR
+

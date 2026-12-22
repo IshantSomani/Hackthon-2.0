@@ -1,0 +1,97 @@
+/* =========================================================
+   Sponsor Strip (.su-sponsor-stage, .su-sponsor-rotator, .su-sponsor-slot)
+   Mobile-first centered 3-column row with smooth blur/slide transition
+   ========================================================= */
+#supported-rotator-wrap.su-sponsor-stage {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+#supported-rotator.su-sponsor-rotator {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  gap: 12px;
+}
+#supported-rotator .su-sponsor-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 140px;
+  min-height: 56px;
+  padding: 4px;
+  border-radius: 8px;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 400ms cubic-bezier(0.22, 1, 0.36, 1),
+              filter 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#supported-rotator .su-sponsor-slot img {
+  display: block;
+  width: 100%;
+  max-width: 112px;
+  height: 44px;
+  object-fit: contain;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#supported-rotator .su-sponsor-slot.is-exiting {
+  opacity: 0;
+  transform: translateY(-10px);
+  filter: blur(6px);
+}
+#supported-rotator .su-sponsor-slot.is-entering {
+  opacity: 0;
+  transform: translateY(10px);
+  filter: blur(6px);
+  transition: none;
+}
+@media (min-width: 640px) {
+  #supported-rotator-wrap.su-sponsor-stage {
+    padding: 0 24px;
+  }
+  #supported-rotator.su-sponsor-rotator {
+    gap: 24px;
+  }
+  #supported-rotator .su-sponsor-slot {
+    min-height: 84px;
+    max-width: 240px;
+    padding: 4px 8px;
+  }
+  #supported-rotator .su-sponsor-slot img {
+    max-width: 210px;
+    height: 72px;
+  }
+}
+@media (min-width: 1024px) {
+  #supported-rotator-wrap.su-sponsor-stage {
+    padding: 0 32px;
+  }
+  #supported-rotator.su-sponsor-rotator {
+    gap: 32px;
+  }
+  #supported-rotator .su-sponsor-slot {
+    min-height: 96px;
+    max-width: 300px;
+  }
+  #supported-rotator .su-sponsor-slot img {
+    max-width: 256px;
+    height: 88px;
+  }
+}
+@media (hover: hover) {
+  #supported-rotator .su-sponsor-slot:hover img {
+    transform: scale(1.04);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #supported-rotator .su-sponsor-slot,
+  #supported-rotator .su-sponsor-slot.is-exiting,
+  #supported-rotator .su-sponsor-slot.is-entering {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition: none;
+  }
+}

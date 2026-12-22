@@ -1,0 +1,74 @@
+Options -Indexes
+
+<IfModule mod_headers.c>
+  Header unset X-Powered-By
+  Header always unset X-Powered-By
+</IfModule>
+
+# Compress text
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript image/svg+xml text/calendar
+</IfModule>
+
+# Browser caching. CSS and JS links carry ?v=<modified time>, so an edit is picked up at once.
+AddType image/webp .webp
+AddType font/woff2 .woff2
+<IfModule mod_headers.c>
+  <FilesMatch "\.(css|js|woff2)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.(webp|jpe?g|png|svg)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+</IfModule>
+
+# Block direct HTTP access to sensitive files and private backend folder
+<FilesMatch "^\.(env|htaccess|gitignore)$|\.(sql|json)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Deny direct access to backend/ and .git/
+  RewriteRule ^(backend|build|database|node_modules|\.git|\.claude|\.agents)(/|$) - [F,L]
+
+  # Match the admin and judging panel sign-in pages before their folders.
+  RewriteRule ^admin/?$ admin.php [L,QSA]
+  RewriteRule ^admin/(dashboard|challenges|rate-limits|messages|results|ranking|themes|problems|team|judges|tasks)/?$ admin/$1.php [L,QSA]
+  RewriteRule ^panel/?$ panel.php [L,QSA]
+  RewriteRule ^panel/score(\.php)?/?$ panel/score.php [END,QSA]
+  # Nothing else in panel/, such as files left on a server from an earlier panel
+  RewriteRule ^panel/ - [R=404,L]
+
+  # Redirect legacy .php public URLs to clean extensionless URLs
+  RewriteCond %{THE_REQUEST} \s/+index\.php[\s?] [NC]
+  RewriteRule ^index\.php$ / [R=301,L]
+  RewriteCond %{THE_REQUEST} \s/+(register|confirm|ps|tracks|rules|contact|privacy)\.php[\s?] [NC]
+  RewriteRule ^(register|confirm|ps|tracks|rules|contact|privacy)\.php$ /$1 [R=301,L]
+
+  # The contact page used to be /venue
+  RewriteRule ^venue(\.php)?/?$ /contact [R=301,L]
+
+  # Serve existing files and directories directly
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Optional clean URLs
+  RewriteRule ^api/([a-zA-Z0-9_-]+)/?$ api/$1.php [L,QSA]
+  RewriteRule ^register/?$ register.php [L,QSA]
+  RewriteRule ^confirm/?$ confirm.php [L,QSA]
+  RewriteRule ^ps/?$ ps.php [L,QSA]
+  RewriteRule ^tracks/?$ ps.php [L,QSA]
+  RewriteRule ^rules/?$ rules.php [L,QSA]
+  RewriteRule ^contact/?$ contact.php [L,QSA]
+  RewriteRule ^privacy/?$ privacy.php [L,QSA]
+  RewriteRule ^hackathon/admin4u/?$ admin.php [L,QSA]
+</IfModule>
