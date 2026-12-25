@@ -1,7 +1,7 @@
 <?php
 $failedMessages = 0;
 try {
-    $failedMessages = (int)get_db()->query("SELECT COUNT(*) FROM message_queue WHERE status = 'failed'")->fetchColumn();
+    $failedMessages = (int)get_db()->query("SELECT COUNT(*) FROM message_queue WHERE status IN ('failed', 'held')")->fetchColumn();
 } catch (Throwable $e) {
     // The page itself reports database problems.
 }
@@ -33,7 +33,7 @@ try {
       <a href="admin/<?= $route ?>" <?= $isCurrent ? 'aria-current="' . ($page === $route ? 'page' : 'true') . '"' : '' ?>>
         <?= admin_icon($icon, 22) ?>
         <?= $label ?>
-        <?php if ($route === 'messages' && $failedMessages): ?><span class="nav-count"><?= $failedMessages ?><span class="sr-only"> failed</span></span><?php endif; ?>
+        <?php if ($route === 'messages' && $failedMessages): ?><span class="nav-count"><?= $failedMessages ?><span class="sr-only"> need attention</span></span><?php endif; ?>
       </a>
       <?php if ($isCurrent && $route === 'results'): /* Wide screens list the judging pages under Judging. */ ?>
         <div class="app-subnav">

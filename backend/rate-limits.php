@@ -5,6 +5,7 @@ declare(strict_types=1);
 const RATE_LIMITS = [
     'register' => ['label' => 'Registration', 'attempts' => 5, 'seconds' => 600],
     'roster_check' => ['label' => 'Roster check', 'attempts' => 30, 'seconds' => 600],
+    'pending_lookup' => ['label' => 'Balance payment lookup', 'attempts' => 30, 'seconds' => 600],
     'admin_login' => ['label' => 'Admin sign-in', 'attempts' => 10, 'seconds' => 600],
     'judge_login' => ['label' => 'Judge sign-in', 'attempts' => 10, 'seconds' => 600],
 ];
@@ -19,7 +20,7 @@ function rate_limit_wait(PDO $pdo, string $endpoint, string $ip): int
     return $row && $row['attempts'] >= $rule['attempts'] ? max(0, (int)$row['started'] + $rule['seconds'] - time()) : 0;
 }
 
-/** Count one failed sign-in. */
+/** Count one attempt. */
 function count_failed_attempt(PDO $pdo, string $endpoint, string $ip): void
 {
     $pdo->prepare('DELETE FROM rate_limits WHERE ip_address = ? AND endpoint = ? AND UNIX_TIMESTAMP(window_start) <= ?')

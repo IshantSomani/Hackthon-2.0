@@ -1149,8 +1149,6 @@ include __DIR__ . '/includes/nav.php';
               </div>
             </div>
 
-            <input type="hidden" name="initial_amount_paid" value="500">
-
             <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <label for="transaction_id" class="block text-xs font-semibold text-[#0E1A33] mb-1.5">

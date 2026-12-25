@@ -167,8 +167,8 @@ $current = $step === 'waiting' ? 'balance' : $step;
           <?php foreach ($teamMessages[$id] ?? [] as $message): ?>
             <div class="team-message">
               <span><?= MESSAGE_CHANNELS[$message['channel']] ?? '' ?> · <?= MESSAGE_TEMPLATES[$message['template']] ?? '' ?></span>
-              <span class="badge <?= ['sent' => 'good', 'failed' => 'bad'][$message['status']] ?? '' ?>"><?= MESSAGE_STATES[$message['status']] ?? '' ?></span>
-              <?php if ($message['status'] === 'failed'): ?>
+              <span class="badge <?= ['sent' => 'good', 'failed' => 'bad', 'held' => 'todo'][$message['status']] ?? '' ?>"><?= MESSAGE_STATES[$message['status']] ?? '' ?></span>
+              <?php if (in_array($message['status'], ['failed', 'held'], true)): ?>
                 <small><?= admin_escape($message['last_error']) ?> <a href="admin/messages">Open Messages</a></small>
               <?php endif; ?>
             </div>

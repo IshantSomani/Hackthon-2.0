@@ -66,6 +66,7 @@ You need PHP 8.1 or newer with `pdo_mysql`, `mbstring`, `fileinfo`, `zip`, `curl
 │   ├── admin/                 Team, track, export and message-settings code
 │   ├── judging/               Criteria, judges, scores, tasks, rankings, exports
 │   ├── messages.php           Message queue, email and WhatsApp sending
+│   ├── email-layout.php       The design shared by every email
 │   ├── send-messages.php      Scheduled job that sends queued messages
 │   ├── roster.php             Team member and phone number checks
 │   ├── rate-limits.php        How many tries are allowed
@@ -166,9 +167,11 @@ The criteria are in `backend/judging/judging.php`. Do not change them once scori
 
 ## Email and WhatsApp
 
-A message is queued when a team registers, and another when it is selected. WhatsApp is used only for leaders who opted in. The selection message waits 5 minutes, so undoing a wrong click cancels it.
+A message is queued when a team registers, when it is selected, and when it completes registration by submitting the balance payment. WhatsApp is used only for leaders who opted in. The selection message waits 5 minutes, so undoing a wrong click cancels it.
 
 **Setup:** fill in **Admin → Messages** and send a test. PHP must be able to write to `backend/` and `backend/.env`. Teams that register before a channel is set up get no message on it.
+
+**Attack protection:** registration messages are held, not sent, when more than 20 teams register within 10 minutes or one email address is already on 2 other teams. Release them in **Admin → Messages**. Before a registration rush, raise the first limit with `MESSAGE_BURST_LIMIT` in `backend/.env`.
 
 **Scheduled job:** copy the command shown in **Admin → Messages** into your hosting panel's Cron page and run it every minute. Without it, messages are sent only when someone registers or an organiser opens Teams or Messages.
 
@@ -178,7 +181,7 @@ A message is queued when a team registers, and another when it is selected. What
 
 **Failures:** temporary problems are retried after 5 minutes, 30 minutes, 2 hours and 12 hours. Permanent ones, such as a wrong address, wait for you to select Retry. "Sent" means the mail server or facesoft.in accepted the message, not that it arrived. If WhatsApp messages arrive but show as "Unrecognised reply", add words from that reply under Success words.
 
-The message text is in `backend/messages.php`.
+The message text is in `backend/messages.php`, and the email design is in `backend/email-layout.php`.
 
 ## Privacy
 

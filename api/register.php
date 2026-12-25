@@ -52,26 +52,11 @@ function read_uploaded_file(string $field, array $allowedMimes, int $maxBytes, b
     return [$bytes, $mime, basename($file['name'])];
 }
 
+// nginx faces visitors directly (build/nginx.conf), so only REMOTE_ADDR is trustworthy. Forwarding headers are client input.
 function get_client_ip(): ?string
 {
-    $candidates = [
-        $_SERVER['HTTP_CF_CONNECTING_IP'] ?? '',
-        $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '',
-        $_SERVER['HTTP_X_REAL_IP'] ?? '',
-        $_SERVER['REMOTE_ADDR'] ?? '',
-    ];
-    foreach ($candidates as $raw) {
-        if ($raw === '') {
-            continue;
-        }
-        foreach (explode(',', $raw) as $part) {
-            $ip = trim($part);
-            if ($ip !== '' && filter_var($ip, FILTER_VALIDATE_IP)) {
-                return substr($ip, 0, 45);
-            }
-        }
-    }
-    return null;
+    $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+    return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : null;
 }
 
 function enforce_rate_limit(PDO $pdo, string $ip, string $endpoint): void
@@ -253,9 +238,7 @@ try {
         false
     );
 
-    $initialAmount = isset($_POST['initial_amount_paid']) && is_numeric($_POST['initial_amount_paid'])
-        ? (float)$_POST['initial_amount_paid']
-        : INITIAL_REGISTRATION_AMOUNT;
+    $initialAmount = INITIAL_REGISTRATION_AMOUNT; // Never taken from the client.
     $totalAmount = TOTAL_REGISTRATION_AMOUNT;
     $pendingAmount = max(0, $totalAmount - $initialAmount);
     $publicId = 'SUH-' . strtoupper(bin2hex(random_bytes(4)));

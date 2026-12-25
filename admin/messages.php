@@ -32,6 +32,11 @@ try {
             get_db()->prepare("UPDATE message_queue SET status = 'queued', attempts = 0, next_attempt_at = ?, last_error = NULL WHERE id = ? AND status = 'failed'")
                 ->execute([time(), (int)($_POST['id'] ?? 0)]);
             message_done('The message is waiting to be sent again.', true, $page);
+        } elseif ($action === 'release' || $action === 'release_all') {
+            $release = get_db()->prepare("UPDATE message_queue SET status = 'queued', next_attempt_at = ?, last_error = NULL WHERE status = 'held'"
+                . ($action === 'release' ? ' AND id = ?' : ''));
+            $release->execute($action === 'release' ? [time(), (int)($_POST['id'] ?? 0)] : [time()]);
+            message_done($release->rowCount() . ($release->rowCount() === 1 ? ' held message' : ' held messages') . ' released.', true, $page);
         } elseif ($action === 'save' && isset(MESSAGE_SETTINGS[$group])) {
             [$changes, $errors] = validate_message_settings($group, $_POST);
             if (!$errors) {
@@ -63,8 +68,8 @@ try {
     $pdo = get_db();
     $lastRun = message_job_last_run($pdo);
     $counts = $pdo->query('SELECT status, COUNT(*) FROM message_queue GROUP BY status')->fetchAll(PDO::FETCH_KEY_PAIR);
-    $messages = $pdo->query("SELECT q.*, r.team_name, r.public_id FROM message_queue q JOIN registrations r ON r.id = q.registration_id
-        ORDER BY CASE WHEN q.status = 'failed' THEN 0 ELSE 1 END, q.id DESC LIMIT 200")->fetchAll();
+    $messages = $pdo->query("SELECT q.*, r.team_name, r.public_id, r.leader_email, r.leader_phone FROM message_queue q JOIN registrations r ON r.id = q.registration_id
+        ORDER BY CASE q.status WHEN 'held' THEN 0 WHEN 'failed' THEN 1 ELSE 2 END, q.id DESC LIMIT 1000")->fetchAll();
 } catch (PDOException $e) {
     http_response_code(503);
     $error = 'Could not load messages. Please try again.';
@@ -86,7 +91,7 @@ require dirname(__DIR__) . '/includes/admin/head.php';
     <div>
       <h1>Messages</h1>
       <p class="muted">
-        <?= (int)($counts['sent'] ?? 0) ?> sent, <?= (int)($counts['queued'] ?? 0) + (int)($counts['sending'] ?? 0) ?> waiting, <?= (int)($counts['failed'] ?? 0) ?> failed
+        <?= (int)($counts['sent'] ?? 0) ?> sent, <?= (int)($counts['queued'] ?? 0) + (int)($counts['sending'] ?? 0) ?> waiting, <?= (int)($counts['held'] ?? 0) ?> held, <?= (int)($counts['failed'] ?? 0) ?> failed
       </p>
     </div>
     <a class="button" href="admin/messages"><?= admin_icon('Refresh') ?> Refresh</a>
@@ -142,23 +147,40 @@ require dirname(__DIR__) . '/includes/admin/head.php';
     </div>
     <div class="stack">
       <h2>Delivery</h2>
+      <?php if (!empty($counts['held'])): ?>
+        <form method="post" action="admin/messages" class="notice">
+          <?= admin_token() ?>
+          <?= (int)$counts['held'] ?> held for review, because of an unusual number of sign-ups or a repeated email address. Nothing is sent until you release it.
+          <button name="action" value="release_all">Release all</button>
+        </form>
+      <?php endif; ?>
       <?php if (!$messages && !$error): ?>
         <p class="panel empty">No messages yet. They appear here after a team registers or is selected.</p>
       <?php elseif ($messages): ?>
-        <section class="panel list" aria-label="Latest 200 messages, failed first">
+        <section class="panel list" aria-label="Latest 1000 messages, held and failed first">
+          <?php list_tools('Team, ID, email or phone', 'Search by team name, registration ID, email or phone', ['channel' => ['Channel', MESSAGE_CHANNELS]], [], ['status' => ['Show', MESSAGE_STATES]]); ?>
+          <div data-list>
           <?php foreach ($messages as $message):
               $state = $message['status'];
               $when = ['sent' => ['Sent', $message['sent_at']], 'queued' => ['Sends after', $message['next_attempt_at']]][$state] ?? ['Added', $message['created_at']];
           ?>
-            <div class="row">
-              <div><strong><?= admin_escape($message['team_name']) ?></strong><span class="muted"><?= admin_escape($message['public_id']) ?></span></div>
+            <div class="row" <?= list_item(['status' => $state, 'channel' => $message['channel']]) ?>>
+              <div><strong><?= admin_escape($message['team_name']) ?></strong><span class="muted"><?= admin_escape($message['public_id']) ?></span>
+                <span class="muted"><?= admin_escape($message['channel'] === 'email' ? $message['leader_email'] : $message['leader_phone']) ?></span></div>
               <div class="detail">
                 <span><?= admin_icon($message['channel'] === 'email' ? 'Envelope' : 'WhatsApp', 16) ?> <?= MESSAGE_CHANNELS[$message['channel']] ?? '' ?> · <?= MESSAGE_TEMPLATES[$message['template']] ?? admin_escape($message['template']) ?></span>
                 <br><span class="muted num"><?= $when[0] ?> <?= message_time($when[1]) ?><?= (int)$message['attempts'] > 1 ? ' · ' . (int)$message['attempts'] . ' attempts' : '' ?></span>
               </div>
-              <span class="badge <?= ['sent' => 'good', 'failed' => 'bad'][$state] ?? '' ?>"><?= MESSAGE_STATES[$state] ?? admin_escape($state) ?></span>
+              <span class="badge <?= ['sent' => 'good', 'failed' => 'bad', 'held' => 'todo'][$state] ?? '' ?>"><?= MESSAGE_STATES[$state] ?? admin_escape($state) ?></span>
               <?php if (($message['last_error'] ?? '') !== ''): ?>
                 <p class="problem <?= $state === 'failed' ? '' : 'waiting' ?>"><?= admin_escape($message['last_error']) ?></p>
+              <?php endif; ?>
+              <?php if ($state === 'held'): ?>
+                <form method="post" action="admin/messages">
+                  <?= admin_token() ?>
+                  <input type="hidden" name="id" value="<?= (int)$message['id'] ?>">
+                  <button name="action" value="release" aria-label="Release <?= MESSAGE_CHANNELS[$message['channel']] ?? '' ?> for <?= admin_escape($message['team_name']) ?>">Release</button>
+                </form>
               <?php endif; ?>
               <?php if ($state === 'failed'): ?>
                 <form method="post" action="admin/messages">
@@ -169,6 +191,7 @@ require dirname(__DIR__) . '/includes/admin/head.php';
               <?php endif; ?>
             </div>
           <?php endforeach; ?>
+          </div>
         </section>
       <?php endif; ?>
     </div>

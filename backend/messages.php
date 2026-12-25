@@ -8,12 +8,19 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/email-layout.php';
 
 /** Waits before each retry, in seconds. After the last one the message is marked failed. */
 const MESSAGE_RETRY_DELAYS = [300, 1800, 7200, 43200];
 
 /** Seconds to wait before telling a team it is selected, so a wrong click can be undone. */
 const SELECTION_MESSAGE_DELAY = 300;
+
+/** Registrations in 10 minutes before new messages are held. MESSAGE_BURST_LIMIT in .env changes it. */
+const REGISTRATION_BURST_LIMIT = 20;
+
+/** Teams that may share a leader email before messages to it are held. */
+const TEAMS_PER_EMAIL = 2;
 
 /** This message can never be delivered as it is. Do not retry. */
 final class MessageRejected extends RuntimeException {}
@@ -64,7 +71,36 @@ function message_limits(string $channel): array
     ];
 }
 
-/** Add one message to the queue. A queue problem never fails the action that caused it. */
+/**
+ * Why this registration's messages should wait for an organiser, or null to send them. A flood of
+ * sign-ups or one address on many teams looks like an attack, and sending then could spam strangers
+ * and get the mailbox or WhatsApp number banned.
+ */
+function registration_hold_reason(PDO $pdo, int $registrationId): ?string
+{
+    $limit = max(1, (int)message_setting('MESSAGE_BURST_LIMIT', (string)REGISTRATION_BURST_LIMIT));
+    $since = time() - 600;
+    $recent = $pdo->prepare("SELECT COUNT(DISTINCT registration_id) FROM message_queue
+        WHERE template = 'registration_received' AND created_at > ? AND registration_id <> ?");
+    $recent->execute([$since, $registrationId]);
+    if ((int)$recent->fetchColumn() >= $limit) {
+        $reason = "Held: more than {$limit} registrations in 10 minutes. Check the team is real, then release.";
+        // The ones still waiting from the same flood should not go out either.
+        $pdo->prepare("UPDATE message_queue SET status = 'held', last_error = ?
+            WHERE template = 'registration_received' AND status = 'queued' AND created_at > ?")->execute([$reason, $since]);
+        return $reason;
+    }
+    $same = $pdo->prepare('SELECT COUNT(*) FROM registrations other JOIN registrations mine
+        ON LOWER(other.leader_email) = LOWER(mine.leader_email) AND other.id <> mine.id WHERE mine.id = ?');
+    $same->execute([$registrationId]);
+    $others = (int)$same->fetchColumn();
+    return $others < TEAMS_PER_EMAIL ? null : "Held: this email address is on {$others} other teams. Check the team, then release.";
+}
+
+/**
+ * Add one message to the queue. Returns true if it will be sent, false if it is off, already there
+ * or held for review. A queue problem never fails the action that caused it.
+ */
 function queue_message(PDO $pdo, int $registrationId, string $channel, string $template, int $delay = 0): bool
 {
     if (!message_channel_enabled($channel)) {
@@ -76,10 +112,11 @@ function queue_message(PDO $pdo, int $registrationId, string $channel, string $t
         if ($exists->fetchColumn()) {
             return false;
         }
-        $pdo->prepare('INSERT INTO message_queue (registration_id, channel, template, status, attempts, next_attempt_at, created_at)
-            VALUES (?, ?, ?, ?, 0, ?, ?)')
-            ->execute([$registrationId, $channel, $template, 'queued', time() + $delay, time()]);
-        return true;
+        $held = $template === 'registration_received' ? registration_hold_reason($pdo, $registrationId) : null;
+        $pdo->prepare('INSERT INTO message_queue (registration_id, channel, template, status, attempts, next_attempt_at, created_at, last_error)
+            VALUES (?, ?, ?, ?, 0, ?, ?, ?)')
+            ->execute([$registrationId, $channel, $template, $held === null ? 'queued' : 'held', time() + $delay, time(), $held]);
+        return $held === null;
     } catch (Throwable $e) {
         error_log("Could not queue {$channel} {$template} for registration {$registrationId}: " . $e->getMessage());
         return false;
@@ -93,6 +130,14 @@ function queue_registration_messages(PDO $pdo, int $registrationId, bool $whatsa
         $whatsappOptIn ? ['email', 'whatsapp'] : ['email'],
         static fn($channel) => queue_message($pdo, $registrationId, $channel, 'registration_received')
     ));
+}
+
+/** Queue the "registration complete" messages, after the balance and final details are submitted. */
+function queue_completion_messages(PDO $pdo, int $registrationId, bool $whatsappOptIn): void
+{
+    foreach ($whatsappOptIn ? ['email', 'whatsapp'] : ['email'] as $channel) {
+        queue_message($pdo, $registrationId, $channel, 'registration_completed');
+    }
 }
 
 /**
@@ -163,33 +208,58 @@ function registration_email(array $team): array
     );
 }
 
-/** One layout for every email, as HTML and plain text. */
+/** Sent once the team has submitted the balance payment and its final details. */
+function completion_email(array $team): array
+{
+    $amount = '₹' . number_format((float)$team['final_amount_paid']);
+    return build_email(
+        $team,
+        'Registration complete: ' . $team['public_id'],
+        'Registration complete',
+        'your team has completed its registration for SU_Hackathon 2.0.',
+        [
+            'Registration ID' => $team['public_id'],
+            'Team' => $team['team_name'],
+            'Track' => $team['theme'],
+            'Problem statement' => $team['ps_no'] . ' – ' . $team['ps_name'],
+            'Balance paid' => $amount . ' (we are checking your receipt)',
+        ],
+        'View your registration',
+        'We will check your payment. Your team’s details are now locked. See you at Sangam University on 20–21 February 2027.'
+    );
+}
+
+/** One message as HTML and plain text. The HTML layout is in email-layout.php. */
 function build_email(array $team, string $subject, string $heading, string $intro, array $rows, string $button, string $next): array
 {
-    $link = rtrim(message_setting('SITE_URL'), '/') . '/confirm?ref=' . rawurlencode($team['public_id']);
+    $siteUrl = message_setting('SITE_URL');
+    $link = rtrim($siteUrl, '/') . '/confirm?ref=' . rawurlencode($team['public_id']);
     $private = 'Keep your registration ID private. Anyone who has it can open your team’s details.';
-    $e = static fn($v) => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $hello = "Hi {$team['leader_name']}, {$intro}";
 
-    $text = "Hi {$team['leader_name']}, {$intro}\n\n";
-    $html = '';
+    $text = "{$hello}\n\n";
     foreach ($rows as $label => $value) {
         $text .= "{$label}: {$value}\n";
-        $html .= '<tr><td style="padding:8px 16px 8px 0;color:#52607a;vertical-align:top">' . $e($label)
-            . '</td><td style="padding:8px 0;font-weight:bold">' . $e($value) . '</td></tr>';
     }
     $text .= "\n{$button}: {$link}\n\n{$next}\n\n{$private}\n\nSU_Hackathon 2.0, Sangam University, Bhilwara\nQuestions? Reply to this email.\n";
 
-    $html = '<!doctype html><html lang="en"><body style="margin:0;background:#f8fafc;font-family:Arial,sans-serif;color:#0e1a33;font-size:15px;line-height:1.6">'
-        . '<div style="max-width:560px;margin:0 auto;padding:24px 16px"><div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:24px">'
-        . '<h1 style="margin:0 0 12px;font-size:20px">' . $e($heading) . '</h1>'
-        . '<p style="margin:0 0 12px">Hi ' . $e($team['leader_name']) . ', ' . $e($intro) . '</p>'
-        . '<table role="presentation" style="border-collapse:collapse;font-size:14px">' . $html . '</table>'
-        . '<p style="margin:20px 0"><a href="' . $e($link) . '" style="display:inline-block;background:#0b5eb8;color:#fff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:8px">' . $e($button) . '</a></p>'
-        . '<p style="margin:0 0 12px">' . $e($next) . '</p>'
-        . '<p style="margin:0;color:#52607a;font-size:13px">' . $e($private) . '</p></div>'
-        . '<p style="color:#52607a;font-size:12px">SU_Hackathon 2.0, Sangam University, Bhilwara. Questions? Reply to this email.</p></div></body></html>';
+    $html = email_layout($siteUrl, $heading, $hello, $rows, $button, $link, $next, $private, 'Balance due');
 
-    return ['subject' => $subject, 'html' => $html, 'text' => $text];
+    // 'body' is the message without the email signature, for WhatsApp.
+    $body = substr($text, 0, strpos($text, "\n\nSU_Hackathon 2.0, Sangam University"));
+
+    return ['subject' => $subject, 'html' => $html, 'text' => $text, 'body' => $body];
+}
+
+/** Sent from Admin > Messages to check the settings. */
+function test_email(): array
+{
+    $line = 'Email sending from the SU_Hackathon 2.0 website works.';
+    return [
+        'subject' => 'Test email from SU_Hackathon 2.0',
+        'html' => email_layout(message_setting('SITE_URL'), 'Test email', $line),
+        'text' => $line,
+    ];
 }
 
 function send_email_message(array $team): string
@@ -219,12 +289,9 @@ function send_email_message(array $team): string
     }
 
     $content = match ($team['template']) {
-        'test' => [
-            'subject' => 'Test email from SU_Hackathon 2.0',
-            'html' => '<p>Email sending from the SU_Hackathon 2.0 website works.</p>',
-            'text' => 'Email sending from the SU_Hackathon 2.0 website works.',
-        ],
+        'test' => test_email(),
         'team_selected' => selection_email($team),
+        'registration_completed' => completion_email($team),
         default => registration_email($team),
     };
     try {
@@ -257,20 +324,22 @@ function send_email_message(array $team): string
 function whatsapp_text(array $team): string
 {
     if ($team['template'] === 'test') {
-        return 'Test message from the SU_Hackathon 2.0 website. WhatsApp sending works.';
+        return 'This is a test from the SU_Hackathon 2.0 website. WhatsApp sending works.';
     }
-    // Keep names on one line so they cannot change the layout of the message.
-    $line = static fn($v) => trim(preg_replace('/\s+/u', ' ', (string)$v));
-    $link = rtrim(message_setting('SITE_URL'), '/') . '/confirm?ref=' . rawurlencode($team['public_id']);
-    $amount = '₹' . number_format((float)$team['pending_amount']);
-    $hello = 'Hi ' . $line($team['leader_name']) . ', ';
-    $details = "\n\nTeam: " . $line($team['team_name']) . "\nRegistration ID: {$team['public_id']}\n";
-
-    if ($team['template'] === 'team_selected') {
-        return $hello . 'your team is selected for SU_Hackathon 2.0.' . $details . "Balance due: {$amount}\n\nPay the balance: {$link}";
+    // Keep typed values on one line without formatting marks, so they cannot change the message's layout.
+    foreach (['leader_name', 'team_name', 'theme', 'ps_no', 'ps_name'] as $key) {
+        $team[$key] = trim(preg_replace('/[\s*_~`]+/u', ' ', (string)($team[$key] ?? '')));
     }
-    return $hello . 'we received your team’s registration for SU_Hackathon 2.0.' . $details
-        . "\nWe will check your payment and review your idea.\n\nCheck your status: {$link}";
+    // The same wording and details as the email.
+    $content = match ($team['template']) {
+        'team_selected' => selection_email($team),
+        'registration_completed' => completion_email($team),
+        default => registration_email($team),
+    };
+    $help = email_site()['email'] ?? '';
+    return "*SU_Hackathon 2.0*\n\n" . $content['body']
+        . "\n\nYou are getting this because you chose WhatsApp updates when registering."
+        . ($help === '' ? '' : " Questions? Email {$help}");
 }
 
 /** Sends through the facesoft.in WhatsApp API: POST AUTH_KEY, instance_id, phone, message, format. */
@@ -385,8 +454,8 @@ function send_messages_after_response(PDO $pdo): void
 
 /** Names shown in the admin panel. */
 const MESSAGE_CHANNELS = ['email' => 'Email', 'whatsapp' => 'WhatsApp'];
-const MESSAGE_TEMPLATES = ['registration_received' => 'Registration received', 'team_selected' => 'Selected, balance due'];
-const MESSAGE_STATES = ['queued' => 'Waiting', 'sending' => 'Sending', 'sent' => 'Sent', 'failed' => 'Failed'];
+const MESSAGE_TEMPLATES = ['registration_received' => 'Registration received', 'team_selected' => 'Selected, balance due', 'registration_completed' => 'Registration complete'];
+const MESSAGE_STATES = ['held' => 'Held', 'queued' => 'Waiting', 'sending' => 'Sending', 'sent' => 'Sent', 'failed' => 'Failed'];
 
 /** Send what is due on one channel. Returns the number sent. */
 function send_due_messages(PDO $pdo, string $channel, ?callable $send = null, ?callable $wait = null, ?int $max = null): int
@@ -415,7 +484,7 @@ function send_due_messages(PDO $pdo, string $channel, ?callable $send = null, ?c
     }
 
     $due = $pdo->prepare("SELECT q.id AS queue_id, q.attempts, q.template, r.public_id, r.team_name, r.leader_name, r.leader_email, r.leader_phone,
-            r.theme, r.ps_no, r.ps_name, r.initial_amount_paid, r.pending_amount, r.whatsapp_opt_in_at,
+            r.theme, r.ps_no, r.ps_name, r.initial_amount_paid, r.pending_amount, r.final_amount_paid, r.whatsapp_opt_in_at,
             r.is_selected, r.final_payment_done, r.final_submission_locked
         FROM message_queue q JOIN registrations r ON r.id = q.registration_id
         WHERE q.channel = ? AND q.status = 'queued' AND q.next_attempt_at <= ?

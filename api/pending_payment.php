@@ -4,6 +4,8 @@ declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 require_once dirname(__DIR__) . '/backend/db.php';
 require_once dirname(__DIR__) . '/backend/roster.php';
+require_once dirname(__DIR__) . '/backend/rate-limits.php';
+require_once dirname(__DIR__) . '/backend/messages.php';
 
 function clean_str(?string $v, int $max = 255): string
 {
@@ -48,6 +50,16 @@ try {
         $ref = clean_str($_GET['ref'] ?? '', 32);
         $id = (int)($_GET['id'] ?? 0);
         $email = clean_str($_GET['email'] ?? '', 190);
+
+        // A lookup returns names and phone numbers, so limit guessing.
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+        if ($wait = rate_limit_wait($pdo, 'pending_lookup', $ip)) {
+            header('Retry-After: ' . $wait);
+            http_response_code(429);
+            echo json_encode(['ok' => false, 'error' => "Too many lookups. Please wait {$wait} seconds and try again.", 'retry_after' => $wait]);
+            exit;
+        }
+        count_failed_attempt($pdo, 'pending_lookup', $ip);
 
         if ($ref !== '') {
             $stmt = $pdo->prepare("
@@ -106,7 +118,7 @@ try {
     }
 
     $stmt = $pdo->prepare("
-        SELECT id, public_id, is_selected, final_payment_done, final_submission_locked, payment_status, pending_amount
+        SELECT id, public_id, is_selected, final_payment_done, final_submission_locked, payment_status, pending_amount, whatsapp_opt_in_at
         FROM registrations
         WHERE public_id = :ref
         LIMIT 1
@@ -211,10 +223,12 @@ try {
         exit;
     }
 
+    queue_completion_messages($pdo, (int)$team['id'], (bool)$team['whatsapp_opt_in_at']);
     echo json_encode([
         'ok' => true,
         'message' => 'Pending payment & updated team details submitted and locked! Our team will verify your ₹' . number_format((float)$team['pending_amount'], 0) . ' receipt shortly.',
     ]);
+    send_messages_after_response($pdo);
 } catch (TeamPhoneConflict $e) {
     http_response_code(409);
     echo json_encode(['ok' => false, 'error' => $e->getMessage(), 'field_errors' => $e->fieldErrors]);
